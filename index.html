@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zwe Myat Htet Shan Koe Mee</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Zwe Myat Htet <span>Shan Koe Mee</span></h1>
+      <p class="subtitle">ရှမ်းကိုးမီး ဖဲချပ်ဂိမ်း</p>
+    </header>
+
+    <!-- စတင်မျက်နှာပြင် -->
+    <section id="setup" class="panel">
+      <h2>ကစားသမား ရွေးချယ်ပါ</h2>
+      <div class="player-buttons">
+        <button class="count-btn" data-count="2">၂ ဦး</button>
+        <button class="count-btn" data-count="3">၃ ဦး</button>
+        <button class="count-btn" data-count="4">၄ ဦး</button>
+        <button class="count-btn" data-count="5">၅ ဦး</button>
+      </div>
+      <p class="hint">သင့်နာမည်ကို ထည့်ပါ (မဖြစ်မနေ မဟုတ်)</p>
+      <input id="playerName" type="text" placeholder="သင့်နာမည်" value="Zwe Myat Htet" />
+      <button id="startBtn" class="primary" disabled>ဂိမ်းစတင်မည်</button>
+    </section>
+
+    <!-- ဂိမ်းမျက်နှာပြင် -->
+    <section id="game" class="panel hidden">
+      <div class="round-info">
+        <span id="roundLabel">အလှည့် 1</span>
+        <span id="bankerLabel"></span>
+      </div>
+
+      <div id="table" class="table"></div>
+
+      <div class="controls">
+        <button id="drawBtn" class="primary">ဖဲတစ်ချပ် ယူမည်</button>
+        <button id="standBtn">မယူတော့ပါ</button>
+      </div>
+
+      <div id="log" class="log"></div>
+
+      <button id="nextBtn" class="primary hidden">နောက်တစ်လှည့်</button>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
