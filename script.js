@@ -305,4 +305,187 @@ standBtn.addEventListener('click', () => {
 });
 
 declareBtn.addEventListener('click', () => {
-  const me = state.players[state.human
+  const me = state.players[state.humanIndex];
+  if (!hasNatural(me.hand)) return;
+  me.declared = true;
+  addLog(`🎉 သင် ၂ ချပ်ဖြင့် ${calcScore(me.hand)} မှတ် ကြေညာလိုက်တယ်!`, 'win');
+  state.phase = 'done';
+  actionArea.classList.add('hidden');
+  settleRound();
+});
+
+/* ============ ဒိုင် AI ============ */
+function runBankerAI() {
+  const banker = state.players[state.bankerIndex];
+
+  state.players.forEach((p, i) => {
+    if (p.isHuman || i === state.bankerIndex) return;
+    if (hasNatural(p.hand)) return;
+    if (calcScore(p.hand) <= 5 && p.hand.length < 3) {
+      p.hand.push(state.deck.pop());
+    }
+  });
+
+  if (!hasNatural(banker.hand) && calcScore(banker.hand) <= 5 && banker.hand.length < 3) {
+    banker.hand.push(state.deck.pop());
+    addLog('ဒိုင် ဖဲတစ်ချပ် ဆွဲလိုက်တယ်။');
+  }
+
+  settleRound();
+}
+
+/* ============ ဒိုင်က လူသားဖြစ်ခြင်း ============ */
+function showBankerControls() {
+  bankerArea.classList.remove('hidden');
+  bankerDrawBtn.classList.remove('hidden');
+  checkBtn.classList.remove('hidden');
+  bankerDrawBtn.disabled = false;
+  checkBtn.disabled = false;
+}
+
+bankerDrawBtn.addEventListener('click', () => {
+  const banker = state.players[state.bankerIndex];
+  if (banker.hand.length >= 3) return;
+  banker.hand.push(state.deck.pop());
+  renderTable();
+  addLog(`ဒိုင် ဖဲတစ်ချပ် ဆွဲလိုက်တယ်။ ရမှတ်- ${calcScore(banker.hand)} မှတ်။`);
+  if (banker.hand.length >= 3) bankerDrawBtn.disabled = true;
+});
+
+checkBtn.addEventListener('click', () => {
+  bankerArea.classList.add('hidden');
+  settleRound();
+});
+
+/* ============ ရလဒ် + လောင်းကြေး ဖြေရှင်းခြင်း ============ */
+function settleRound() {
+  state.phase = 'done';
+  const banker = state.players[state.bankerIndex];
+  const results = [];
+
+  // လောင်းကြေး စုစုပေါင်း (ဒိုင်က ခံရမယ့် ပမာဏ)
+  let totalBets = 0;
+  state.players.forEach((p, i) => {
+    if (i !== state.bankerIndex) totalBets += p.bet;
+  });
+
+  state.players.forEach((p, i) => {
+    if (i === state.bankerIndex) return;
+    if (p.declared) {
+      // ကြေညာသူက အနိုင်ရ - လောင်းကြေး ၂ ဆ ရ
+      p.money += p.bet * 2;
+      banker.money -= p.bet;
+      results.push(`<div class="win">🎉 ${p.name} ၈/၉ ကြေညာ၍ အနိုင်ရ! <span class="money">+${p.bet}</span></div>`);
+      return;
+    }
+    const cmp = compareHands(p.hand, banker.hand);
+    const ps = calcScore(p.hand), bs = calcScore(banker.hand);
+    if (cmp > 0) {
+      p.money += p.bet * 2;
+      banker.money -= p.bet;
+      results.push(`<div class="win">✅ ${p.name} က ဒိုင်ကို အနိုင်ရ (${ps} vs ${bs}) <span class="money">+${p.bet}</span></div>`);
+    } else if (cmp < 0) {
+      banker.money += p.bet;
+      results.push(`<div class="lose">❌ ဒိုင် က ${p.name} ကို အနိုင်ရ (${bs} vs ${ps}) <span class="money">-${p.bet}</span></div>`);
+    } else {
+      p.money += p.bet;
+      results.push(`<div class="draw">🤝 ${p.name} နှင့် ဒိုင် သရေ <span class="money">±0</span></div>`);
+    }
+  });
+
+  // လူသားရဲ့ ပိုက်ဆံ အသစ်
+  const me = state.players[state.humanIndex];
+  myMoneyEl.textContent = me.money;
+
+  addLog(results.join(''));
+  addLog(`💰 ဒိုင် ${banker.name} ရဲ့ ပိုက်ဆံ- ${banker.money} ကျပ်`, 'money');
+  renderTable(true);
+  nextBtn.classList.remove('hidden');
+  state.bankerIndex = (state.bankerIndex + 1) % state.players.length;
+
+  // ပိုက်ဆံကုန်သူများ စစ်ဆေး
+  checkBankrupt();
+}
+
+function checkBankrupt() {
+  const me = state.players[state.humanIndex];
+  if (me.money <= 0) {
+    setTimeout(() => endGame('သင့်ပိုက်ဆံ ကုန်သွားပါပြီ။ ဂိမ်းပြီးဆုံးပါပြီ။'), 100);
+  }
+}
+
+function endGame(msg) {
+  nextBtn.classList.add('hidden');
+  addLog(`🏁 ${msg}`, 'money');
+  const restart = document.createElement('button');
+  restart.className = 'primary';
+  restart.textContent = 'ပြန်စမည်';
+  restart.style.marginTop = '10px';
+  restart.onclick = () => location.reload();
+  logEl.appendChild(restart);
+}
+
+nextBtn.addEventListener('click', startNewRound);
+
+/* ============ ဖဲပြသခြင်း ============ */
+function renderMiniCard(card, hidden, playerIndex, cardIndex, clickable) {
+  if (hidden) {
+    const cls = clickable ? 'mini-card back clickable' : 'mini-card back';
+    const onclick = clickable ? `onclick="peekCard(${playerIndex},${cardIndex})"` : '';
+    return `<div class="${cls}" ${onclick}></div>`;
+  }
+  const red = ['♥','♦'].includes(card.suit);
+  return `<div class="mini-card ${red ? 'red' : ''}">
+    <span>${card.rank}</span><small>${card.suit}</small>
+  </div>`;
+}
+
+function renderTable(forceReveal = false) {
+  const reveal = forceReveal || state.phase === 'done';
+
+  seatsEl.innerHTML = state.players.map((p, i) => {
+    const isBanker = i === state.bankerIndex;
+    const isMe = p.isHuman;
+    const isActive = (state.phase === 'peek' && isMe) || (state.phase === 'human-turn' && isMe);
+
+    const cardsHtml = p.hand.map((c, ci) => {
+      let hidden;
+      if (isMe) {
+        hidden = state.phase === 'peek' && !p.peeked[ci];
+      } else {
+        hidden = !reveal;
+      }
+      const clickable = isMe && state.phase === 'peek' && !p.peeked[ci];
+      return renderMiniCard(c, hidden, i, ci, clickable);
+    }).join('');
+
+    let scoreText = '';
+    if (isMe) {
+      scoreText = (state.phase === 'peek' && !p.peeked.some(Boolean)) ? '' : calcScore(p.hand) + ' မှတ်';
+    } else if (reveal) {
+      scoreText = calcScore(p.hand) + ' မှတ်';
+    }
+
+    const betDisplay = p.bet > 0 && i !== state.bankerIndex
+      ? `<div class="seat-bet">💰 ${p.bet}</div>` : '';
+
+    return `<div class="seat ${isBanker ? 'banker' : ''} ${isMe ? 'me' : ''} ${isActive ? 'active' : ''}"
+                 style="left:${p.seatPos.x}%; top:${p.seatPos.y}%;">
+      <div class="avatar">
+        ${isBanker ? '<div class="crown">👑</div>' : ''}
+        ${p.avatar}
+      </div>
+      <div class="seat-name">${p.name}</div>
+      <div class="seat-money">💵 ${p.money}</div>
+      ${betDisplay}
+      <div class="seat-cards">${cardsHtml}</div>
+      <div class="seat-score">${scoreText}</div>
+    </div>`;
+  }).join('');
+}
+
+function addLog(msg, cls = '') {
+  state.log.push(`<div class="${cls}">${msg}</div>`);
+  logEl.innerHTML = state.log.join('');
+  logEl.scrollTop = logEl.scrollHeight;
+}
