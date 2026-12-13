@@ -13,7 +13,7 @@
       <p class="subtitle">ရှမ်းကိုးမီး · ဝိုင်းထိုင်ကစားခြင်း</p>
     </header>
 
-    <!-- စတင်ခြင်း -->
+    <!-- Setup -->
     <section id="setup" class="panel">
       <h2>ကစားသမား ရွေးချယ်ပါ</h2>
       <div class="player-buttons">
@@ -24,17 +24,27 @@
       </div>
       <input id="playerName" type="text" placeholder="သင့်နာမည်" value="Zwe Myat Htet">
       <button id="startBtn" class="primary" disabled>စတင်မည်</button>
-      <p class="hint">ဒိုင်လုပ်သူက လှည့်ပတ်သတ်မှတ်မယ် · ဖဲနှစ်ချပ်ကို တစ်ချပ်ချင်း လှန်ကြည့်နိုင်တယ်</p>
     </section>
 
-    <!-- ဂိမ်း -->
+    <!-- ဂိမ်းစားပွဲ -->
     <section id="game" class="panel hidden">
       <div class="round-info">
         <span id="roundLabel">အလှည့် 1</span>
         <span id="bankerLabel"></span>
       </div>
-      <div id="table" class="table"></div>
 
+      <!-- စားပွဲဝိုင်း -->
+      <div id="tableWrap" class="table-wrap">
+        <div class="table-felt">
+          <div class="table-center">
+            <div class="table-logo">♠ ♥ ♦ ♣</div>
+            <div class="table-text">SHAN KOE MEE</div>
+          </div>
+        </div>
+        <div id="seats" class="seats"></div>
+      </div>
+
+      <!-- လုပ်ဆောင်ချက်များ -->
       <div id="actionArea" class="controls hidden">
         <button id="drawBtn" class="primary">ဖဲတစ်ချပ် ထပ်ဆွဲမည်</button>
         <button id="standBtn">မဆွဲတော့ပါ</button>
@@ -42,8 +52,8 @@
       </div>
 
       <div id="bankerArea" class="controls hidden">
-        <button id="checkBtn" class="primary">ဒိုင်စစ်ဆေးမည်</button>
         <button id="bankerDrawBtn">ဒိုင်ဖဲဆွဲမည်</button>
+        <button id="checkBtn" class="primary">စစ်ဆေးမည်</button>
       </div>
 
       <div id="log" class="log"></div>
