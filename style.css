@@ -28,51 +28,73 @@ header h1 span { color: #fbbf24; text-shadow: 0 0 20px rgba(251,191,36,0.4); }
 .hidden { display: none !important; }
 h2 { font-size: 1.05rem; margin-bottom: 14px; }
 
-.player-buttons {
-  display: grid;
-  grid-template-columns: repeat(4,1fr);
-  gap: 10px;
-  margin-bottom: 14px;
+.player-buttons { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 14px; }
+.count-btn, .primary, .controls button, .bet-btn {
+  cursor: pointer; border: none; border-radius: 10px; padding: 13px 10px;
+  font-size: 1rem; font-family: inherit; transition: 0.15s;
 }
-
-.count-btn, .primary, .controls button {
-  cursor: pointer;
-  border: none;
-  border-radius: 10px;
-  padding: 13px 10px;
-  font-size: 1rem;
-  font-family: inherit;
-  transition: 0.15s;
-}
-
 .count-btn { background: #14532d; color: #d1fae5; border: 1px solid #166534; }
 .count-btn.active { background: #fbbf24; color: #1a2e05; font-weight: bold; }
 
 input#playerName {
-  width: 100%;
-  padding: 12px;
-  border-radius: 10px;
-  border: 1px solid #166534;
-  background: #0a1f14;
-  color: #f8fafc;
-  margin-bottom: 14px;
-  font-family: inherit;
-  font-size: 1rem;
+  width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #166534;
+  background: #0a1f14; color: #f8fafc; margin-bottom: 14px;
+  font-family: inherit; font-size: 1rem;
 }
 
 .primary { width: 100%; background: #fbbf24; color: #1a2e05; font-weight: bold; }
 .primary:disabled { opacity: 0.4; cursor: not-allowed; }
 
-.round-info {
+/* ============ Wallet ============ */
+.wallet-bar {
   display: flex;
-  justify-content: space-between;
-  color: #fbbf24;
-  font-weight: bold;
+  gap: 10px;
   margin-bottom: 12px;
-  font-size: 0.9rem;
+}
+.wallet, .pot {
+  flex: 1;
+  background: linear-gradient(145deg, #14532d, #052e16);
+  border: 1px solid #166534;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.wallet-label { font-size: 0.72rem; color: #86efac; }
+.wallet-amount { font-size: 1.1rem; font-weight: bold; color: #fbbf24; }
+.wallet-amount.gold { color: #fbbf24; text-shadow: 0 0 10px rgba(251,191,36,0.5); }
+.wallet-unit { font-size: 0.7rem; color: #94a3b8; }
+
+/* ============ Bet Area ============ */
+.bet-area {
+  background: rgba(20, 83, 45, 0.4);
+  border: 1px dashed #fbbf24;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.bet-title { font-size: 0.85rem; color: #fbbf24; margin-bottom: 10px; text-align: center; font-weight: bold; }
+.bet-buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+.bet-btn {
+  background: #0a1f14;
+  color: #fbbf24;
+  border: 1px solid #fbbf24;
+  font-size: 0.85rem;
+  font-weight: bold;
+  padding: 10px 4px;
+  border-radius: 8px;
+}
+.bet-btn:hover { background: #14532d; }
+.bet-btn.active { background: #fbbf24; color: #1a2e05; }
+
+/* ============ Table ============ */
+.round-info {
+  display: flex; justify-content: space-between; color: #fbbf24;
+  font-weight: bold; margin-bottom: 12px; font-size: 0.9rem;
 }
 
-/* ==================== စားပွဲဝိုင်း ==================== */
 .table-wrap {
   position: relative;
   width: 100%;
@@ -85,8 +107,7 @@ input#playerName {
   position: absolute;
   inset: 12%;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 35%, #1f7a4d, #14532d 55%, #0c3a20 100%);
+  background: radial-gradient(circle at 50% 35%, #1f7a4d, #14532d 55%, #0c3a20 100%);
   border: 10px solid #5a3a1a;
   box-shadow:
     inset 0 0 60px rgba(0,0,0,0.6),
@@ -94,40 +115,35 @@ input#playerName {
     0 20px 50px rgba(0,0,0,0.6),
     0 0 0 3px #2b1a0a;
 }
-
 .table-felt::after {
-  content: "";
-  position: absolute;
-  inset: 6%;
-  border-radius: 50%;
-  border: 2px dashed rgba(255,255,255,0.12);
-  pointer-events: none;
+  content: ""; position: absolute; inset: 6%; border-radius: 50%;
+  border: 2px dashed rgba(255,255,255,0.12); pointer-events: none;
 }
-
 .table-center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  pointer-events: none;
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; pointer-events: none;
 }
-.table-logo { font-size: 1.6rem; color: rgba(255,255,255,0.25); letter-spacing: 4px; }
-.table-text {
-  font-size: 0.7rem;
-  letter-spacing: 5px;
-  color: rgba(251,191,36,0.35);
+.table-logo { font-size: 1.4rem; color: rgba(255,255,255,0.25); letter-spacing: 4px; }
+.table-text { font-size: 0.6rem; letter-spacing: 5px; color: rgba(251,191,36,0.35); font-weight: bold; }
+.pot-display {
+  margin-top: 6px;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid #fbbf24;
+  border-radius: 20px;
+  padding: 4px 14px;
+  font-size: 0.9rem;
   font-weight: bold;
+  color: #fbbf24;
+  animation: glow 1.5s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  from { box-shadow: 0 0 6px rgba(251,191,36,0.3); }
+  to { box-shadow: 0 0 16px rgba(251,191,36,0.8); }
 }
 
-/* ==================== ကစားသမား နေရာများ ==================== */
-.seats {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
+/* ============ Seats ============ */
+.seats { position: absolute; inset: 0; pointer-events: none; }
 
 .seat {
   position: absolute;
@@ -135,31 +151,25 @@ input#playerName {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   pointer-events: auto;
   width: 110px;
   transition: filter 0.3s;
 }
 
-/* avatar */
 .avatar {
   position: relative;
-  width: 54px;
-  height: 54px;
+  width: 50px; height: 50px;
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem;
   background: linear-gradient(145deg, #334155, #1e293b);
   border: 3px solid #475569;
   box-shadow: 0 4px 12px rgba(0,0,0,0.5);
   transition: all 0.25s;
 }
 .avatar .crown {
-  position: absolute;
-  top: -18px;
-  font-size: 1.2rem;
+  position: absolute; top: -16px; font-size: 1.1rem;
   filter: drop-shadow(0 2px 3px rgba(0,0,0,0.6));
   animation: float 2s ease-in-out infinite;
 }
@@ -177,15 +187,9 @@ input#playerName {
   border-color: #4ade80;
   background: linear-gradient(145deg, #166534, #052e16);
 }
-
-/* အလှည့်ကျ အလင်း */
 .seat.active .avatar::before {
-  content: "";
-  position: absolute;
-  inset: -8px;
-  border-radius: 50%;
-  border: 2px solid #fbbf24;
-  animation: pulse 1.4s infinite;
+  content: ""; position: absolute; inset: -8px; border-radius: 50%;
+  border: 2px solid #fbbf24; animation: pulse 1.4s infinite;
 }
 @keyframes pulse {
   0% { transform: scale(1); opacity: 0.9; }
@@ -193,54 +197,41 @@ input#playerName {
 }
 
 .seat-name {
-  font-size: 0.72rem;
-  font-weight: bold;
-  color: #e2e8f0;
-  max-width: 100px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: center;
-  background: rgba(0,0,0,0.5);
-  padding: 2px 8px;
-  border-radius: 20px;
+  font-size: 0.7rem; font-weight: bold; color: #e2e8f0;
+  max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-align: center; background: rgba(0,0,0,0.5);
+  padding: 2px 8px; border-radius: 20px;
 }
-
+.seat-money {
+  font-size: 0.65rem; color: #fbbf24; font-weight: bold;
+  background: rgba(0,0,0,0.6); padding: 1px 8px; border-radius: 20px;
+}
+.seat-bet {
+  font-size: 0.62rem; color: #fbbf24;
+  background: rgba(251,191,36,0.15);
+  border: 1px solid rgba(251,191,36,0.4);
+  padding: 1px 6px; border-radius: 10px;
+  min-height: 0;
+}
+.seat-bet.hidden { display: none; }
 .seat-score {
-  font-size: 0.7rem;
-  color: #86efac;
-  font-weight: bold;
-  background: rgba(0,0,0,0.5);
-  padding: 1px 8px;
-  border-radius: 20px;
-  min-height: 18px;
+  font-size: 0.68rem; color: #86efac; font-weight: bold;
+  background: rgba(0,0,0,0.5); padding: 1px 8px; border-radius: 20px;
+  min-height: 16px;
 }
 
-/* ဖဲချပ်များ - စားပွဲပေါ်တွင် ချထားသလို */
 .seat-cards {
-  display: flex;
-  gap: 2px;
-  margin-top: 2px;
-  min-height: 40px;
-  align-items: center;
-  justify-content: center;
+  display: flex; gap: 2px; margin-top: 2px; min-height: 36px;
+  align-items: center; justify-content: center;
 }
 
 .mini-card {
-  width: 26px;
-  height: 36px;
-  border-radius: 4px;
-  background: #f8fafc;
-  color: #0f172a;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.62rem;
-  font-weight: bold;
+  width: 24px; height: 34px; border-radius: 4px;
+  background: #f8fafc; color: #0f172a;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 0.58rem; font-weight: bold;
   box-shadow: 0 2px 5px rgba(0,0,0,0.5);
-  transition: transform 0.2s;
-  cursor: default;
+  transition: transform 0.2s; cursor: default;
 }
 .mini-card.red { color: #dc2626; }
 .mini-card.back {
@@ -249,35 +240,31 @@ input#playerName {
 }
 .mini-card.clickable { cursor: pointer; }
 .mini-card.clickable:hover { transform: translateY(-4px) scale(1.05); }
-.mini-card small { font-size: 0.55rem; }
+.mini-card small { font-size: 0.5rem; }
 
-/* ==================== ခလုတ်များ ==================== */
+/* ============ Controls ============ */
 .controls { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 .controls button { flex: 1; min-width: 100px; background: #14532d; color: #d1fae5; border: 1px solid #166534; }
 .controls .primary { background: #fbbf24; color: #1a2e05; }
 .controls .gold { background: #f59e0b; color: #1a2e05; font-weight: bold; }
 
 .log {
-  background: #05100a;
-  border: 1px solid #14532d;
-  border-radius: 12px;
-  padding: 12px;
-  font-size: 0.85rem;
-  line-height: 1.75;
-  color: #cbd5e1;
-  max-height: 160px;
-  overflow-y: auto;
+  background: #05100a; border: 1px solid #14532d; border-radius: 12px;
+  padding: 12px; font-size: 0.85rem; line-height: 1.75; color: #cbd5e1;
+  max-height: 160px; overflow-y: auto;
 }
 .log .win { color: #4ade80; }
 .log .lose { color: #f87171; }
 .log .draw { color: #fbbf24; }
 .log .info { color: #93c5fd; }
+.log .money { color: #fbbf24; font-weight: bold; }
 
 @media (max-width: 480px) {
   header h1 { font-size: 1.3rem; }
   .seat { width: 90px; }
-  .avatar { width: 46px; height: 46px; font-size: 1.2rem; }
-  .mini-card { width: 22px; height: 32px; font-size: 0.55rem; }
-  .seat-name { font-size: 0.65rem; }
+  .avatar { width: 42px; height: 42px; font-size: 1.15rem; }
+  .mini-card { width: 20px; height: 28px; font-size: 0.5rem; }
+  .seat-name { font-size: 0.62rem; }
   .table-wrap { max-width: 100%; }
+  .bet-buttons { grid-template-columns: repeat(3, 1fr); }
 }
