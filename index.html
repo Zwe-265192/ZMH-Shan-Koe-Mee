@@ -13,7 +13,6 @@
       <p class="subtitle">ရှမ်းကိုးမီး · ဝိုင်းထိုင်ကစားခြင်း</p>
     </header>
 
-    <!-- Setup -->
     <section id="setup" class="panel">
       <h2>ကစားသမား ရွေးချယ်ပါ</h2>
       <div class="player-buttons">
@@ -26,9 +25,7 @@
       <button id="startBtn" class="primary" disabled>စတင်မည်</button>
     </section>
 
-    <!-- ဂိမ်းစားပွဲ -->
     <section id="game" class="panel hidden">
-      <!-- ပိုက်ဆံအိတ် -->
       <div class="wallet-bar">
         <div class="wallet">
           <span class="wallet-label">သင့်ပိုက်ဆံ</span>
@@ -47,7 +44,6 @@
         <span id="bankerLabel"></span>
       </div>
 
-      <!-- စားပွဲဝိုင်း -->
       <div id="tableWrap" class="table-wrap">
         <div class="table-felt">
           <div class="table-center">
@@ -59,20 +55,24 @@
         <div id="seats" class="seats"></div>
       </div>
 
-      <!-- လောင်းကြေး ရွေးချယ်ခြင်း -->
+      <!-- လောင်းကြေး (အသစ်) -->
       <div id="betArea" class="bet-area hidden">
-        <p class="bet-title">လောင်းကြေး ရွေးပါ</p>
+        <p class="bet-title">လောင်းကြေး ရွေးပါ (အနည်းဆုံး 10 ကျပ်)</p>
+        <div class="bet-input-row">
+          <button id="betMinus" class="bet-step">−</button>
+          <input id="betInput" type="number" min="10" step="10" value="10" class="bet-input">
+          <button id="betPlus" class="bet-step">+</button>
+        </div>
         <div class="bet-buttons">
           <button class="bet-btn" data-bet="10">10</button>
           <button class="bet-btn" data-bet="50">50</button>
           <button class="bet-btn" data-bet="100">100</button>
-          <button class="bet-btn" data-bet="200">200</button>
-          <button class="bet-btn" data-bet="all">All In</button>
+          <button class="bet-btn" data-bet="500">500</button>
+          <button class="bet-btn allin" data-bet="all">ALL IN</button>
         </div>
         <button id="confirmBetBtn" class="primary" disabled>လောင်းမည်</button>
       </div>
 
-      <!-- လုပ်ဆောင်ချက်များ -->
       <div id="actionArea" class="controls hidden">
         <button id="drawBtn" class="primary">ဖဲတစ်ချပ် ထပ်ဆွဲမည်</button>
         <button id="standBtn">မဆွဲတော့ပါ</button>
@@ -82,12 +82,21 @@
       <div id="bankerArea" class="controls hidden">
         <button id="bankerDrawBtn">ဒိုင်ဖဲဆွဲမည်</button>
         <button id="checkBtn" class="primary">စစ်ဆေးမည်</button>
+        <button id="warnBtn" class="warn hidden">⚠️ Warning ခေါ်မည် (0/3)</button>
       </div>
 
       <div id="log" class="log"></div>
       <button id="nextBtn" class="primary hidden">နောက်တစ်လှည့်</button>
     </section>
   </div>
+
+  <!-- ဖဲကြီးပြသခြင်း overlay -->
+  <div id="cardOverlay" class="card-overlay hidden">
+    <div class="overlay-close">✕</div>
+    <div id="bigCard" class="big-card"></div>
+    <p class="overlay-hint">ပိတ်ရန် နှိပ်ပါ</p>
+  </div>
+
   <script src="script.js"></script>
 </body>
 </html>
