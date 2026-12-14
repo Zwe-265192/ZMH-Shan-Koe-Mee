@@ -96,4 +96,517 @@ $('startBtn').addEventListener('click', () => {
 function computeSeatPositions(count) {
   const positions = [];
   const startAngle = 90;
-  const step = 360 /
+  const step = 360 / count;
+  for (let i = 0; i < count; i++) {
+    const angle = (startAngle + i * step) * Math.PI / 180;
+    const radius = 44;
+    const x = 50 + radius * Math.cos(angle);
+    const y = 50 + radius * Math.sin(angle);
+    positions.push({ x, y });
+  }
+  return positions;
+}
+
+/* ============ Init ============ */
+function initGame(count, myName) {
+  state.players = Array.from({ length: count }, (_, i) => ({
+    name: i === 0 ? myName : `ကစားသမား ${i + 1}`,
+    isHuman: i === 0,
+    avatarIdx: i % AVATAR_SVGS.length,
+    hand: [],
+    peeked: [],
+    declared: false,
+    seatPos: null,
+    money: START_MONEY,
+    bet: 0,
+  }));
+  state.humanIndex = 0;
+  state.bankerIndex = Math.floor(Math.random() * count);
+  state.round = 0;
+  state.bankerWarnings = 0;
+  const positions = computeSeatPositions(count);
+  state.players.forEach((p, i) => { p.seatPos = positions[i]; });
+  $('setup').classList.add('hidden');
+  $('game').classList.remove('hidden');
+  startNewRound();
+}
+
+function buildDeck() {
+  const d = [];
+  for (const s of SUITS) for (const r of RANKS) d.push({ rank: r, suit: s });
+  for (let i = d.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [d[i], d[j]] = [d[j], d[i]];
+  }
+  return d;
+}
+
+/* ============ လောင်းကြေး UI ============ */
+function showBetArea() {
+  betArea.classList.remove('hidden');
+  confirmBetBtn.disabled = true;
+  state.pendingBet = MIN_BET;
+  betInput.value = MIN_BET;
+  const me = state.players[state.humanIndex];
+
+  // လူသားရဲ့ ပိုက်ဆံနဲ့ ကိုက်ညီအောင် limit
+  betInput.max = me.money;
+  if (me.money < MIN_BET) {
+    addLog(`သင့်ပိုက်ဆံ ${me.money} ကျပ်သာ ကျန်တော့တယ်။ အနည်းဆုံး ${MIN_BET} လိုအပ်တယ်။`, 'warn');
+    betArea.classList.add('hidden');
+    return;
+  }
+}
+
+function updatePendingBet(val) {
+  const me = state.players[state.humanIndex];
+  let amount = Math.max(MIN_BET, Math.min(me.money, Math.floor(val) || MIN_BET));
+  state.pendingBet = amount;
+  betInput.value = amount;
+  confirmBetBtn.disabled = amount < MIN_BET || amount > me.money;
+  currentBetEl.textContent = amount;
+}
+
+$('betMinus').addEventListener('click', () => updatePendingBet(state.pendingBet - 10));
+$('betPlus').addEventListener('click', () => updatePendingBet(state.pendingBet + 10));
+betInput.addEventListener('input', () => updatePendingBet(parseInt(betInput.value)));
+
+document.querySelectorAll('.bet-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const me = state.players[state.humanIndex];
+    let amount = btn.dataset.bet === 'all' ? me.money : parseInt(btn.dataset.bet);
+    updatePendingBet(amount);
+    document.querySelectorAll('.bet-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+confirmBetBtn.addEventListener('click', () => {
+  const me = state.players[state.humanIndex];
+  if (state.pendingBet < MIN_BET || state.pendingBet > me.money) return;
+  state.currentBet = state.pendingBet;
+  me.bet = state.currentBet;
+  me.money -= state.currentBet;
+  myMoneyEl.textContent = me.money;
+  betArea.classList.add('hidden');
+  potDisplay.classList.remove('hidden');
+  potDisplay.textContent = `💰 ${state.currentBet}`;
+  startPeekPhase();
+});
+
+/* ============ ဖဲစတင်ခြင်း ============ */
+function startNewRound() {
+  state.round++;
+  state.deck = buildDeck();
+  state.log = [];
+  logEl.innerHTML = '';
+  nextBtn.classList.add('hidden');
+  actionArea.classList.add('hidden');
+  bankerArea.classList.add('hidden');
+  betArea.classList.add('hidden');
+  drawBtn.classList.add('hidden');
+  standBtn.classList.add('hidden');
+  declareBtn.classList.add('hidden');
+  warnBtn.classList.add('hidden');
+  potDisplay.classList.add('hidden');
+
+  state.players.forEach(p => {
+    p.hand = [state.deck.pop(), state.deck.pop()];
+    p.peeked = [false, false];
+    p.declared = false;
+    p.bet = 0;
+  });
+
+  if (state.players[state.humanIndex].money <= 0) {
+    endGame('သင့်ပိုက်ဆံ ကုန်သွားပါပြီ။');
+    return;
+  }
+
+  const banker = state.players[state.bankerIndex];
+  $('roundLabel').textContent = `အလှည့် ${state.round}`;
+  $('bankerLabel').textContent = `ဒိုင်- ${banker.name} | ⚠️ ${state.bankerWarnings}/3`;
+  addLog(`— အလှည့် ${state.round} · ဒိုင်- ${banker.name} —`, 'info');
+
+  myMoneyEl.textContent = state.players[state.humanIndex].money;
+  currentBetEl.textContent = '0';
+
+  if (banker.isHuman) {
+    state.phase = 'banker-turn';
+    aiPlaceBets();
+    renderTable();
+    addLog('သင်က ဒိုင်ပါ။ ကစားသမားများ လောင်းကြေးထားပြီးပါပြီ။', 'info');
+    showBankerControls();
+  } else {
+    state.phase = 'betting';
+    renderTable();
+    addLog('ဖဲမလှန်ခင် လောင်းကြေး ရွေးပါ။', 'info');
+    showBetArea();
+  }
+}
+
+function aiPlaceBets() {
+  state.players.forEach((p, i) => {
+    if (p.isHuman || i === state.bankerIndex) return;
+    if (p.money < MIN_BET) return;
+    const maxBet = Math.min(p.money, 200);
+    const options = [10, 50, 100, 200].filter(v => v <= maxBet);
+    if (options.length === 0) return;
+    const base = options[Math.floor(Math.random() * options.length)];
+    p.bet = base;
+    p.money -= base;
+  });
+}
+
+/* ============ Swipe-to-reveal ============ */
+function startPeekPhase() {
+  state.phase = 'peek';
+  const me = state.players[state.humanIndex];
+  renderTable();
+  addLog('သင့်ဖဲကို ပွတ်ဆွဲပြီး လှန်ကြည့်ပါ (ဖဲကို ဘယ်/ညာ ဆွဲပါ)။', 'info');
+
+  if (!state.players[state.bankerIndex].isHuman) {
+    aiPlaceBets();
+    renderTable();
+  }
+
+  if (hasNatural(me.hand)) {
+    addLog(`🎉 သင့်မှာ ၂ ချပ်ဖြင့် ${calcScore(me.hand)} မှတ် ရှိနေပါတယ်။`, 'win');
+    declareBtn.classList.remove('hidden');
+  }
+}
+
+window.peekCard = function(playerIndex, cardIndex) {
+  const p = state.players[playerIndex];
+  if (!p || !p.isHuman) return;
+  if (state.phase !== 'peek') return;
+  if (p.peeked[cardIndex]) return;
+  p.peeked[cardIndex] = true;
+  renderTable();
+  checkAllPeeked(p);
+};
+
+function checkAllPeeked(p) {
+  if (p.peeked.every(Boolean)) {
+    state.phase = 'human-turn';
+    actionArea.classList.remove('hidden');
+    drawBtn.classList.remove('hidden');
+    standBtn.classList.remove('hidden');
+    const score = calcScore(p.hand);
+    addLog(`သင့်ရမှတ်- ${score} မှတ်။ ထပ်ဆွဲမလား?`);
+    if (hasNatural(p.hand)) {
+      declareBtn.classList.remove('hidden');
+      addLog('၈/၉ ရှိပါတယ်။ ကြေညာနိုင်ပါတယ်။', 'win');
+    }
+  }
+}
+
+/* ============ ဖဲကြီးပြသခြင်း ============ */
+function showBigCard(card) {
+  const red = ['♥','♦'].includes(card.suit);
+  bigCard.className = 'big-card' + (red ? ' red' : '');
+  bigCard.innerHTML = `<span>${card.rank}</span><small>${card.suit}</small>`;
+  cardOverlay.classList.remove('hidden');
+  requestAnimationFrame(() => cardOverlay.classList.add('show'));
+}
+
+cardOverlay.addEventListener('click', () => {
+  cardOverlay.classList.remove('show');
+  setTimeout(() => cardOverlay.classList.add('hidden'), 300);
+});
+
+/* ============ လူသား လုပ်ဆောင်ချက် ============ */
+drawBtn.addEventListener('click', () => {
+  if (state.phase !== 'human-turn') return;
+  const me = state.players[state.humanIndex];
+  if (me.hand.length >= 3) return;
+  me.hand.push(state.deck.pop());
+  me.peeked.push(true);
+  state.phase = 'banker-turn';
+  actionArea.classList.add('hidden');
+  renderTable();
+  addLog(`သင် ဖဲတစ်ချပ် ဆွဲလိုက်တယ်။ ရမှတ်- ${calcScore(me.hand)} မှတ်။`);
+  runBankerAI();
+});
+
+standBtn.addEventListener('click', () => {
+  if (state.phase !== 'human-turn') return;
+  state.phase = 'banker-turn';
+  actionArea.classList.add('hidden');
+  addLog('သင် မဆွဲတော့ဘူး။');
+  runBankerAI();
+});
+
+declareBtn.addEventListener('click', () => {
+  const me = state.players[state.humanIndex];
+  if (!hasNatural(me.hand)) return;
+  me.declared = true;
+  addLog(`🎉 သင် ၂ ချပ်ဖြင့် ${calcScore(me.hand)} မှတ် ကြေညာလိုက်တယ်!`, 'win');
+  state.phase = 'done';
+  actionArea.classList.add('hidden');
+  settleRound();
+});
+
+/* ============ ဒိုင် AI ============ */
+function runBankerAI() {
+  const banker = state.players[state.bankerIndex];
+  state.players.forEach((p, i) => {
+    if (p.isHuman || i === state.bankerIndex) return;
+    if (hasNatural(p.hand)) return;
+    if (calcScore(p.hand) <= 5 && p.hand.length < 3) {
+      p.hand.push(state.deck.pop());
+    }
+  });
+  if (!hasNatural(banker.hand) && calcScore(banker.hand) <= 5 && banker.hand.length < 3) {
+    banker.hand.push(state.deck.pop());
+    addLog('ဒိုင် ဖဲတစ်ချပ် ဆွဲလိုက်တယ်။');
+  }
+  settleRound();
+}
+
+/* ============ ဒိုင်က လူသားဖြစ်ခြင်း ============ */
+function showBankerControls() {
+  bankerArea.classList.remove('hidden');
+  bankerDrawBtn.classList.remove('hidden');
+  checkBtn.classList.remove('hidden');
+  bankerDrawBtn.disabled = false;
+  checkBtn.disabled = false;
+  updateWarnBtn();
+}
+
+function updateWarnBtn() {
+  const banker = state.players[state.bankerIndex];
+  if (banker.isHuman && banker.money > BANKER_WARN_THRESHOLD && state.bankerWarnings < BANKER_WARN_LIMIT) {
+    warnBtn.classList.remove('hidden');
+    warnBtn.textContent = `⚠️ Warning ခေါ်မည် (${state.bankerWarnings}/3)`;
+  } else {
+    warnBtn.classList.add('hidden');
+  }
+}
+
+bankerDrawBtn.addEventListener('click', () => {
+  const banker = state.players[state.bankerIndex];
+  if (banker.hand.length >= 3) return;
+  banker.hand.push(state.deck.pop());
+  renderTable();
+  addLog(`ဒိုင် ဖဲတစ်ချပ် ဆွဲလိုက်တယ်။ ရမှတ်- ${calcScore(banker.hand)} မှတ်။`);
+  if (banker.hand.length >= 3) bankerDrawBtn.disabled = true;
+});
+
+warnBtn.addEventListener('click', () => {
+  const banker = state.players[state.bankerIndex];
+  if (!banker.isHuman || banker.money <= BANKER_WARN_THRESHOLD) return;
+  if (state.bankerWarnings >= BANKER_WARN_LIMIT) return;
+  state.bankerWarnings++;
+  addLog(`⚠️ Warning ${state.bankerWarnings}/3 ခေါ်လိုက်တယ်! ဒိုင်ပိုက်ဆံ- ${banker.money} ကျပ်`, 'warn');
+  $('bankerLabel').textContent = `ဒိုင်- ${banker.name} | ⚠️ ${state.bankerWarnings}/3`;
+  updateWarnBtn();
+  if (state.bankerWarnings >= BANKER_WARN_LIMIT) {
+    addLog('⚠️ Warning ၃ ခါ ပြည့်ပါပြီ! ဒိုင်အလုပ်ပြီးပါပြီ။', 'warn');
+    // warning 3 ခါပြည့်ရင် ဒိုင်လွှဲ
+    setTimeout(() => {
+      bankerArea.classList.add('hidden');
+      state.bankerWarnings = 0;
+      state.bankerIndex = (state.bankerIndex + 1) % state.players.length;
+      addLog(`🔄 ဒိုင်ကို ${state.players[state.bankerIndex].name} ထံ လွှဲလိုက်တယ်။`, 'info');
+      startNewRound();
+    }, 1500);
+  }
+});
+
+checkBtn.addEventListener('click', () => {
+  bankerArea.classList.add('hidden');
+  settleRound();
+});
+
+/* ============ ရလဒ် ============ */
+function settleRound() {
+  state.phase = 'done';
+  const banker = state.players[state.bankerIndex];
+  const results = [];
+
+  state.players.forEach((p, i) => {
+    if (i === state.bankerIndex) return;
+    if (p.declared) {
+      p.money += p.bet * 2;
+      banker.money -= p.bet;
+      results.push(`<div class="win">🎉 ${p.name} ၈/၉ ကြေညာ၍ အနိုင်ရ! <span class="money">+${p.bet}</span></div>`);
+      return;
+    }
+    const cmp = compareHands(p.hand, banker.hand);
+    const ps = calcScore(p.hand), bs = calcScore(banker.hand);
+    if (cmp > 0) {
+      p.money += p.bet * 2;
+      banker.money -= p.bet;
+      results.push(`<div class="win">✅ ${p.name} က ဒိုင်ကို အနိုင်ရ (${ps} vs ${bs}) <span class="money">+${p.bet}</span></div>`);
+    } else if (cmp < 0) {
+      banker.money += p.bet;
+      results.push(`<div class="lose">❌ ဒိုင် က ${p.name} ကို အနိုင်ရ (${bs} vs ${ps}) <span class="money">-${p.bet}</span></div>`);
+    } else {
+      p.money += p.bet;
+      results.push(`<div class="draw">🤝 ${p.name} နှင့် ဒိုင် သရေ <span class="money">±0</span></div>`);
+    }
+  });
+
+  const me = state.players[state.humanIndex];
+  myMoneyEl.textContent = me.money;
+  addLog(results.join(''));
+  addLog(`💰 ဒိုင် ${banker.name} ရဲ့ ပိုက်ဆံ- ${banker.money} ကျပ်`, 'money');
+  renderTable(true);
+
+  // ဒိုင်ပိုက်ဆံ ၀ ဖြစ်ရင် လွှဲ
+  if (banker.money <= 0) {
+    addLog(`⚠️ ဒိုင် ${banker.name} ရဲ့ ပိုက်ဆံ ကုန်သွားပါပြီ။`, 'warn');
+    state.bankerWarnings = 0;
+    state.bankerIndex = (state.bankerIndex + 1) % state.players.length;
+    addLog(`🔄 ဒိုင်ကို ${state.players[state.bankerIndex].name} ထံ လွှဲလိုက်တယ်။`, 'info');
+  }
+
+  nextBtn.classList.remove('hidden');
+  if (state.players[state.humanIndex].money <= 0) {
+    setTimeout(() => endGame('သင့်ပိုက်ဆံ ကုန်သွားပါပြီ။'), 500);
+  }
+}
+
+function endGame(msg) {
+  nextBtn.classList.add('hidden');
+  addLog(`🏁 ${msg}`, 'money');
+  const restart = document.createElement('button');
+  restart.className = 'primary';
+  restart.textContent = 'ပြန်စမည်';
+  restart.style.marginTop = '10px';
+  restart.onclick = () => location.reload();
+  logEl.appendChild(restart);
+}
+
+nextBtn.addEventListener('click', startNewRound);
+
+/* ============ ဖဲပြသခြင်း ============ */
+function renderMiniCard(card, hidden, playerIndex, cardIndex, clickable, swipeable) {
+  if (hidden) {
+    const cls = 'mini-card back' + (swipeable ? ' swipe' : '') + (clickable ? ' clickable' : '');
+    const hint = swipeable ? '<div class="swipe-hint">⇄</div>' : '';
+    return `<div class="${cls}" data-pi="${playerIndex}" data-ci="${cardIndex}">${hint}</div>`;
+  }
+  const red = ['♥','♦'].includes(card.suit);
+  return `<div class="mini-card ${red ? 'red' : ''}" data-pi="${playerIndex}" data-ci="${cardIndex}" data-revealed="1">
+    <span>${card.rank}</span><small>${card.suit}</small>
+  </div>`;
+}
+
+function renderTable(forceReveal = false) {
+  const reveal = forceReveal || state.phase === 'done';
+
+  seatsEl.innerHTML = state.players.map((p, i) => {
+    const isBanker = i === state.bankerIndex;
+    const isMe = p.isHuman;
+    const isActive = (state.phase === 'peek' && isMe) || (state.phase === 'human-turn' && isMe);
+
+    const cardsHtml = p.hand.map((c, ci) => {
+      let hidden;
+      if (isMe) {
+        hidden = state.phase === 'peek' && !p.peeked[ci];
+      } else {
+        hidden = !reveal;
+      }
+      const canSwipe = isMe && state.phase === 'peek' && !p.peeked[ci];
+      return renderMiniCard(c, hidden, i, ci, false, canSwipe);
+    }).join('');
+
+    let scoreText = '';
+    if (isMe) {
+      scoreText = (state.phase === 'peek' && !p.peeked.some(Boolean)) ? '' : calcScore(p.hand) + ' မှတ်';
+    } else if (reveal) {
+      scoreText = calcScore(p.hand) + ' မှတ်';
+    }
+
+    const betDisplay = p.bet > 0 && i !== state.bankerIndex
+      ? `<div class="seat-bet">💰 ${p.bet}</div>` : '';
+
+    return `<div class="seat ${isBanker ? 'banker' : ''} ${isMe ? 'me' : ''} ${isActive ? 'active' : ''}"
+                 style="left:${p.seatPos.x}%; top:${p.seatPos.y}%;">
+      <div class="avatar">
+        ${isBanker ? '<div class="crown">👑</div>' : ''}
+        ${AVATAR_SVGS[p.avatarIdx]}
+      </div>
+      <div class="seat-name">${p.name}</div>
+      <div class="seat-money">💵 ${p.money}</div>
+      ${betDisplay}
+      <div class="seat-cards">${cardsHtml}</div>
+      <div class="seat-score">${scoreText}</div>
+    </div>`;
+  }).join('');
+
+  attachSwipeHandlers();
+  attachTapHandlers();
+}
+
+/* ============ ပွတ်ဆွဲပြီး လှန်ခြင်း ============ */
+function attachSwipeHandlers() {
+  document.querySelectorAll('.mini-card.swipe').forEach(el => {
+    const pi = parseInt(el.dataset.pi);
+    const ci = parseInt(el.dataset.ci);
+    let startX = 0, startY = 0, dragging = false;
+
+    const onStart = (e) => {
+      const pt = e.touches ? e.touches[0] : e;
+      startX = pt.clientX; startY = pt.clientY; dragging = true;
+      el.style.transition = 'none';
+    };
+    const onMove = (e) => {
+      if (!dragging) return;
+      const pt = e.touches ? e.touches[0] : e;
+      const dx = pt.clientX - startX;
+      const dy = pt.clientY - startY;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      el.style.transform = `translate(${dx*0.5}px, ${dy*0.3}px) rotate(${dx*0.3}deg)`;
+      el.style.opacity = Math.max(0.4, 1 - dist / 120);
+    };
+    const onEnd = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      const pt = e.changedTouches ? e.changedTouches[0] : e;
+      const dx = pt.clientX - startX;
+      const dy = pt.clientY - startY;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      el.style.transition = 'transform 0.3s, opacity 0.3s';
+      if (dist > 30) {
+        // လှန်လိုက်
+        el.style.transform = 'translate(0,0) rotate(0)';
+        el.style.opacity = 1;
+        peekCard(pi, ci);
+      } else {
+        el.style.transform = 'translate(0,0) rotate(0)';
+        el.style.opacity = 1;
+      }
+    };
+
+    el.addEventListener('mousedown', onStart);
+    el.addEventListener('touchstart', onStart, { passive: true });
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('touchmove', onMove, { passive: true });
+    document.addEventListener('mouseup', onEnd);
+    document.addEventListener('touchend', onEnd);
+  });
+}
+
+/* ============ ဖဲနှိပ်ရင် ကြီးပြခြင်း ============ */
+function attachTapHandlers() {
+  document.querySelectorAll('.mini-card[data-revealed="1"]').forEach(el => {
+    const pi = parseInt(el.dataset.pi);
+    const ci = parseInt(el.dataset.ci);
+    el.addEventListener('click', () => {
+      const p = state.players[pi];
+      if (!p) return;
+      const card = p.hand[ci];
+      if (!card) return;
+      // လူသားရဲ့ ဖဲသာ ကြီးပြ
+      if (p.isHuman) showBigCard(card);
+    });
+  });
+}
+
+function addLog(msg, cls = '') {
+  state.log.push(`<div class="${cls}">${msg}</div>`);
+  logEl.innerHTML = state.log.join('');
+  logEl.scrollTop = logEl.scrollHeight;
+}
